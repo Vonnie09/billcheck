@@ -1,13 +1,15 @@
 /* What happens when the user pays, unpays, deletes, restores or resets. */
 import { state, save, isDone, setMode } from './state.js';
 import { render } from './render.js';
-import { toISO, today } from './utils/dates.js';
-import { esc, fmtLong, plural } from './utils/format.js';
+import { toISO, today, daysBetween } from './utils/dates.js';
+import { esc, fmtLong, fmtTime, plural } from './utils/format.js';
 import { seed } from '../../config/demoData.js';
 import { openConfirm, paymentDetails } from '../../components/confirmDialog.js';
 import { toast } from '../../components/toast.js';
 
 /* ---------- payments ---------- */
+const clearPaid = ins => { ins.paid = false; ins.paidAt = null; ins.receipt = null; delete ins.paidTime; };
+
 export function askPay(bill, idx) {
   const ins = bill.installments[idx];
   openConfirm({
@@ -15,17 +17,25 @@ export function askPay(bill, idx) {
     body: paymentDetails(bill, idx),
     ok: 'Yes, I paid',
     upload: true,
-    onOk: receipt => {
+    onOk: (receipt, when) => {
+      // when = "YYYY-MM-DDTHH:MM" from the "Paid on" box (any day, including before the due date)
       ins.paid = true;
-      ins.paidAt = toISO(today());
+      ins.paidAt = when?.slice(0, 10) || toISO(today());
+      if (when?.length >= 16) ins.paidTime = when.slice(11, 16);
       ins.receipt = receipt || null;
-      if (!save()) { ins.paid = false; ins.paidAt = null; ins.receipt = null; return; }
+      if (!save()) { clearPaid(ins); return; }
       render();
       toast(isDone(bill) ? `${bill.title} is fully paid` : 'Payment confirmed', {
-        undo: () => { ins.paid = false; ins.paidAt = null; ins.receipt = null; save(); render(); },
+        undo: () => { clearPaid(ins); save(); render(); },
       });
     },
   });
+}
+
+/** "Paid on Mon, Nov 30, 3:26 PM · 3 days early" */
+function paidSentence(ins) {
+  const early = daysBetween(ins.paidAt, ins.due);
+  return `Paid on ${fmtLong(ins.paidAt || ins.due)}${ins.paidTime ? `, ${fmtTime(ins.paidTime)}` : ''}${early > 0 ? ` · ${plural(early, 'day')} early` : ''}.`;
 }
 
 export function askUnpay(bill, idx) {
@@ -35,11 +45,11 @@ export function askUnpay(bill, idx) {
     : '';
   openConfirm({
     title: 'Mark as unpaid?',
-    body: `<p class="confirm-text">Paid on ${fmtLong(ins.paidAt || ins.due)}.</p>${paymentDetails(bill, idx, receipt)}`,
+    body: `<p class="confirm-text">${paidSentence(ins)}</p>${paymentDetails(bill, idx, receipt)}`,
     ok: 'Mark unpaid',
     onOk: () => {
       const prev = { ...ins };
-      ins.paid = false; ins.paidAt = null; ins.receipt = null;
+      clearPaid(ins);
       save(); render();
       toast('Marked as unpaid', { undo: () => { Object.assign(ins, prev); save(); render(); } });
     },

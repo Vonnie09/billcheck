@@ -11,7 +11,7 @@ export function paymentRowHTML({ bill, ins, idx }) {
       <div class="row-date"><b>${dt.getDate()}</b><span>${dt.toLocaleDateString('en-US', { month: 'short' })}</span></div>
       <div style="min-width:0">
         <div class="row-title">${esc(bill.title)}${n > 1 ? ` <span class="row-sub">${idx + 1}/${n}</span>` : ''}</div>
-        <div class="row-sub">${methodName(bill.method)}</div>
+        <div class="row-sub">${methodName(bill)}${bill.tag ? ` · ${esc(bill.tag)}` : ''}</div>
       </div>
       <div class="row-right">
         <div class="row-amt">${fmtMoney(ins.amount)}</div>

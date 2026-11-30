@@ -1,13 +1,14 @@
 /* Redraws the screen from `state`, and switches tabs.
    Only the open tab is drawn (the others just update their count), so taps stay fast with many bills. */
 import { $ } from './utils/dom.js';
-import { state, unpaidQueue } from './state.js';
+import { state, unpaidQueue, shownBills } from './state.js';
 import { TABS, STORAGE_KEYS } from '../../config/settings.js';
 import { renderHeader } from '../../components/header.js';
 import { renderFooter } from '../../components/footer.js';
 import { backupStatus } from './backupStatus.js';
 import { renderNextPayment } from '../../components/nextPayment.js';
 import { renderSummary } from '../../components/summary.js';
+import { renderFilterBar } from '../../components/filterBar.js';
 import { refreshOverdueDialog } from '../../components/overdueDialog.js';
 import { renderAllBills } from '../../pages/allBills.js';
 import { renderNextBill } from '../../pages/nextBill.js';
@@ -23,10 +24,11 @@ export function render() {
   renderHeader(state.mode);
   renderNextPayment($('#hero'), queue, state.bills.length > 0);
   renderSummary($('#summary'));
+  renderFilterBar($('#filters'), openTab); // the tabs below follow the filter; the top cards and summary don't
 
   // Each page returns the number for its tab badge, and draws its panel only when that tab is open
   setCount('#countAll', renderAllBills(openTab === 'all'));
-  setCount('#countNext', renderNextBill(queue, openTab === 'next'));
+  setCount('#countNext', renderNextBill(unpaidQueue(shownBills()), openTab === 'next'));
   setCount('#countOngoing', renderOngoingBills(openTab === 'ongoing'));
   setCount('#countDone', renderDoneBills(openTab === 'done'));
   const trashCount = renderTrash(openTab === 'trash');

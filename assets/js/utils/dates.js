@@ -15,5 +15,8 @@ export const addMonths = (d, n) => {
   return x;
 };
 
+/** Days from date a to date b (positive when a is earlier; 0 if either is missing). */
+export const daysBetween = (a, b) => (a && b ? Math.round((parseISO(b) - parseISO(a)) / 86400000) : 0);
+
 /** Days from today until the date (negative = in the past). */
 export const daysUntil = iso => Math.round((parseISO(iso) - today()) / 86400000);

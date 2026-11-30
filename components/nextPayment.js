@@ -14,7 +14,7 @@ function paymentCardHTML({ bill, ins, idx }, i) {
         <p class="next-label">${i === 0 ? 'Next payment' : 'Up next'}</p>
         <h2 class="next-title">${esc(bill.title)}${n > 1 ? ` <span class="next-label">· ${idx + 1} of ${n}</span>` : ''}</h2>
         <p class="next-amount">${fmtMoney(ins.amount)}</p>
-        <p class="next-meta">via ${methodName(bill.method)}</p>
+        <p class="next-meta">via ${methodName(bill)}</p>
       </div>
       <div class="next-side">
         <div class="next-due${d < 0 ? ' is-overdue' : ''}">

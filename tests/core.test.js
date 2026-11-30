@@ -78,6 +78,19 @@ test('damaged bills are skipped instead of crashing the app', () => {
   assert.equal(cleanBills([good, { title: 'broken' }, 'nonsense']).length, 1);
 });
 
+test('tag, typed payment method and paid time are kept; bad ones are dropped', () => {
+  const kept = cleanBill({ ...good, tag: ' Utilities ', method: 'other', methodLabel: 'Coins.ph',
+    installments: [{ due: '2026-12-01', amount: 100, paid: true, paidAt: '2026-11-28', paidTime: '20:15' }] });
+  assert.equal(kept.tag, 'Utilities');
+  assert.equal(kept.methodLabel, 'Coins.ph');
+  assert.equal(kept.installments[0].paidTime, '20:15');
+  assert.equal(kept.installments[0].paidAt, '2026-11-28'); // paid 3 days before it was due
+  const dropped = cleanBill({ ...good, methodLabel: 'ignored unless method is other',
+    installments: [{ due: '2026-12-01', amount: 100, paid: true, paidAt: '2026-12-01', paidTime: '25:99' }] });
+  assert.equal(dropped.methodLabel, undefined);
+  assert.equal(dropped.installments[0].paidTime, undefined);
+});
+
 test('odd values are repaired', () => {
   const fixed = cleanBill({ ...good, title: '  ' + 'x'.repeat(500), method: 'bitcoin', freq: 'daily', total: 'lots' });
   assert.equal(fixed.title.length, 120);

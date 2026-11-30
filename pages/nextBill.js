@@ -2,6 +2,7 @@
 import { $ } from '../assets/js/utils/dom.js';
 import { daysUntil } from '../assets/js/utils/dates.js';
 import { paymentRowHTML } from '../components/paymentRow.js';
+import { isFiltering } from '../assets/js/state.js';
 
 // Day ranges (not calendar weeks/months), matching the summary's "Due in 30 days"
 const GROUPS = [
@@ -17,7 +18,7 @@ export function renderNextBill(queue, draw = true) {
   if (!draw) return queue.length;
   const target = $('#timeline');
   if (!queue.length) {
-    target.innerHTML = `<div class="empty">Nothing due. Every bill is paid.</div>`;
+    target.innerHTML = `<div class="empty">${isFiltering() ? 'Nothing due for this filter.' : 'Nothing due. Every bill is paid.'}</div>`;
     return 0;
   }
   target.innerHTML = GROUPS.map(g => {

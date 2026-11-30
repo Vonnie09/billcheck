@@ -3,7 +3,7 @@
 import { STORAGE_KEYS } from '../../config/settings.js';
 import { $ } from './utils/dom.js';
 import { toISO, today } from './utils/dates.js';
-import { methodName } from './utils/format.js';
+import { methodText } from './utils/format.js';
 import { isIOS, isFirefox, isStandalone } from './utils/platform.js';
 import { state, load, save, startMode, findBill, findTrashed } from './state.js';
 import { render, setTab, savedTab } from './render.js';
@@ -14,6 +14,7 @@ import { setNow } from './backupStatus.js';
 import { askPay, askUnpay, moveToTrash, restore, askDeleteForever, askEmptyTrash, askReset, switchMode } from './actions.js';
 import { mountHeader } from '../../components/header.js';
 import { mountFooter } from '../../components/footer.js';
+import { mountFilterBar } from '../../components/filterBar.js';
 import { mountBillForm, openBillForm } from '../../components/billForm.js';
 import { mountConfirmDialog } from '../../components/confirmDialog.js';
 import { mountOverdueDialog, openOverdueDialog } from '../../components/overdueDialog.js';
@@ -24,6 +25,7 @@ import { toast } from '../../components/toast.js';
 /* 1. Build the page pieces */
 mountHeader($('#header'));
 mountFooter($('#footer'));
+mountFilterBar($('#filters'), () => render());
 mountBillForm();
 mountConfirmDialog();
 mountOverdueDialog();
@@ -72,7 +74,7 @@ const handlers = {
   'pay': (el, bill) => askPay(bill, Number(el.dataset.idx)),
   'unpay': (el, bill) => askUnpay(bill, Number(el.dataset.idx)),
   'delete': (el, bill) => moveToTrash(bill),
-  'view-method': (el, bill) => viewImage(bill.methodImg, `${bill.title} · ${methodName(bill.method)}`),
+  'view-method': (el, bill) => viewImage(bill.methodImg, `${bill.title} · ${methodText(bill)}`),
   'view-receipt': (el, bill) => viewImage(bill.installments[Number(el.dataset.idx)].receipt, `${bill.title} · receipt`),
   'restore': (el, bill, trashed) => restore(trashed),
   'delete-forever': (el, bill, trashed) => askDeleteForever(trashed),

@@ -22,18 +22,21 @@ function demoQR(seedStr) {
 
 export function seed() {
   const t = today();
-  const make = (title, total, first, count, freq, method, paidCount = 0, withQR = false) => {
+  const make = (title, total, first, count, freq, method, tag, paidCount = 0, withQR = false) => {
     const installments = buildSchedule(total, toISO(first), count, freq);
-    installments.slice(0, paidCount).forEach(ins => { ins.paid = true; ins.paidAt = ins.due; });
-    return { id: uid(), title, total, freq, method, methodImg: withQR ? demoQR(title) : null, createdAt: Date.now(), installments };
+    installments.slice(0, paidCount).forEach(ins => { ins.paid = true; ins.paidAt = ins.due; ins.paidTime = '09:30'; });
+    return { id: uid(), title, total, freq, method, tag, methodImg: withQR ? demoQR(title) : null, createdAt: Date.now(), installments };
   };
-  return [
-    make('Water bill', 680, addDays(t, -1), 1, 'monthly', 'ewallet', 0, true),
-    make('Electricity', 2450.75, addDays(t, 3), 1, 'monthly', 'ewallet', 0, true),
-    make('Laptop', 42000, addDays(addMonths(t, -2), 5), 6, 'monthly', 'card', 2),
-    make('Apartment rent', 12500, addDays(t, 16), 1, 'monthly', 'bank'),
-    make('Streaming plan', 549, addDays(t, 9), 1, 'monthly', 'card'),
-    make('Phone (12 months)', 30000, addDays(addMonths(t, -4), 12), 12, 'monthly', 'bank', 4, true),
-    make('Internet', 1699, addDays(t, -6), 1, 'monthly', 'autodebit', 1),
+  const bills = [
+    make('Water bill', 680, addDays(t, -1), 1, 'monthly', 'ewallet', 'Utilities', 0, true),
+    make('Electricity', 2450.75, addDays(t, 3), 1, 'monthly', 'ewallet', 'Utilities', 0, true),
+    make('Laptop', 42000, addDays(addMonths(t, -2), 5), 6, 'monthly', 'card', 'Gadgets', 2),
+    make('Apartment rent', 12500, addDays(t, 16), 1, 'monthly', 'bank', 'Housing'),
+    make('Streaming plan', 549, addDays(t, 9), 1, 'monthly', 'other', 'Subscriptions'),
+    make('Phone (12 months)', 30000, addDays(addMonths(t, -4), 12), 12, 'monthly', 'bank', 'Gadgets', 4, true),
+    make('Internet', 1699, addDays(t, -6), 1, 'monthly', 'autodebit', 'Utilities', 1),
   ];
+  bills[4].methodLabel = 'GoTyme';                                      // an "Others" payment method
+  Object.assign(bills[6].installments[0], { paidAt: toISO(addDays(t, -9)), paidTime: '20:15' }); // paid 3 days early
+  return bills;
 }

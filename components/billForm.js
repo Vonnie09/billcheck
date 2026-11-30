@@ -2,9 +2,9 @@
 import { METHODS, FREQ, MIN_PAYMENTS, MAX_PAYMENTS, CURRENCY } from '../config/settings.js';
 import { $, closeOnBackdrop } from '../assets/js/utils/dom.js';
 import { toISO, today, addDays } from '../assets/js/utils/dates.js';
-import { clamp, uid, fmtMoney, fmtDate } from '../assets/js/utils/format.js';
+import { clamp, uid, esc, fmtMoney, fmtDate } from '../assets/js/utils/format.js';
 import { buildSchedule } from '../assets/js/utils/schedule.js';
-import { attachMoneyInput, parseMoney } from '../assets/js/utils/moneyInput.js';
+import { attachMoneyInput, parseMoney, formatMoneyInput } from '../assets/js/utils/moneyInput.js';
 import { state, save } from '../assets/js/state.js';
 import { setTab } from '../assets/js/render.js';
 import { uploadFieldHTML, makeUpload } from './uploadField.js';
@@ -15,6 +15,7 @@ const CLOSE_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden=
 let dialog;
 let form;
 let methodUpload;
+let planKey = ''; // total|first due|count|frequency the installment rows were built from
 
 export function mountBillForm() {
   document.body.insertAdjacentHTML('beforeend', `
@@ -29,6 +30,12 @@ export function mountBillForm() {
           <label for="billTitle">Title</label>
           <input id="billTitle" name="billTitle" type="text" maxlength="60" placeholder="Electricity, rent, laptop…" required autocomplete="off" aria-describedby="billTitleError">
           <p class="field-error" id="billTitleError" hidden>Enter a name for this bill.</p>
+        </div>
+
+        <div class="field">
+          <label for="tag">Tag <span class="optional">(optional)</span></label>
+          <input id="tag" name="tag" type="text" maxlength="30" list="tagList" placeholder="Utilities, Gadgets, Housing…" autocomplete="off">
+          <datalist id="tagList"></datalist>
         </div>
 
         <div class="field-row">
@@ -65,6 +72,8 @@ export function mountBillForm() {
             </div>
           </div>
           <p class="hint" id="instPreview" hidden></p>
+          <div class="inst-list" id="instList" hidden></div>
+          <p class="field-error" id="instError" hidden>Every payment needs an amount above ${CURRENCY}0.</p>
         </div>
 
         <div class="field">
@@ -72,6 +81,12 @@ export function mountBillForm() {
           <select id="method" name="method">
             ${Object.entries(METHODS).map(([k, label]) => `<option value="${k}">${label}</option>`).join('')}
           </select>
+        </div>
+
+        <div class="field" id="methodLabelField" hidden>
+          <label for="methodLabel">Payment method name</label>
+          <input id="methodLabel" name="methodLabel" type="text" maxlength="30" placeholder="Coins.ph, Palawan, GoTyme…" autocomplete="off" aria-describedby="methodLabelError">
+          <p class="field-error" id="methodLabelError" hidden>Enter the payment method's name.</p>
         </div>
 
         <div class="field">
@@ -93,35 +108,68 @@ export function mountBillForm() {
 
   dialog.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => dialog.close()));
   closeOnBackdrop(dialog);
-  form.addEventListener('input', e => { if (e.target.name) setError(e.target, false); updatePreview(); });
+  form.addEventListener('input', e => {
+    if (e.target.id) setError(e.target, false);
+    if (e.target.classList.contains('inst-amt')) { e.target.classList.remove('is-invalid'); $('#instError').hidden = true; }
+    updatePreview();
+  });
   form.addEventListener('change', updatePreview);
   form.addEventListener('submit', onSubmit);
 }
 
 export function openBillForm() {
   form.reset();
-  [form.elements.billTitle, form.elements.amount, form.elements.due].forEach(x => setError(x, false));
+  [form.elements.billTitle, form.elements.amount, form.elements.due, form.elements.methodLabel].forEach(x => setError(x, false));
   form.elements.due.value = toISO(addDays(today(), 7));
   methodUpload.set(null);
+  // Suggest the tags already used
+  const tags = [...new Set(state.bills.map(b => b.tag).filter(Boolean))].sort();
+  $('#tagList').innerHTML = tags.map(t => `<option value="${esc(t)}">`).join('');
+  planKey = '';
   updatePreview();
   dialog.showModal();
   setTimeout(() => form.elements.billTitle.focus(), 50);
 }
 
-/** Shows "6 payments of ₱3,000.00, monthly…" under the installment fields. */
+/** The installment rows' amounts (NaN where a box is empty or invalid). */
+const rowAmounts = () => [...form.querySelectorAll('.inst-amt')].map(i => Math.round(parseMoney(i.value) * 100) / 100);
+
+/** Keeps the installment rows and the summary line in sync with the form. */
 function updatePreview() {
   const f = form.elements;
   const preview = $('#instPreview');
+  const list = $('#instList');
   const inst = f.isInstallment.checked;
   $('#instFields').hidden = !inst;
+  $('#methodLabelField').hidden = f.method.value !== 'other';
   $('#dueLabel').textContent = inst ? 'First due date' : 'Due date';
   const total = parseMoney(f.amount.value);
-  if (!inst || !f.due.value || !(total > 0)) { preview.hidden = true; return; }
+  if (!inst || !f.due.value || !(total > 0)) {
+    preview.hidden = list.hidden = true;
+    list.innerHTML = '';
+    planKey = '';
+    return;
+  }
   const count = clamp(parseInt(f.count.value, 10) || MIN_PAYMENTS, MIN_PAYMENTS, MAX_PAYMENTS);
-  const sched = buildSchedule(total, f.due.value, count, f.freq.value);
-  const last = sched[sched.length - 1];
+  const key = [total, f.due.value, count, f.freq.value].join('|');
+  if (key !== planKey) {
+    // Rebuild the editable rows (only when the plan itself changes, so edits survive other typing)
+    planKey = key;
+    list.innerHTML = buildSchedule(total, f.due.value, count, f.freq.value).map((p, i) => `
+      <label class="inst-row" data-due="${p.due}">
+        <span class="inst-n">${i + 1}/${count}</span>
+        <span class="inst-date">${fmtDate(p.due, { month: 'short', day: 'numeric', year: 'numeric' })}</span>
+        <input class="inst-amt" type="text" inputmode="decimal" autocomplete="off" value="${formatMoneyInput(p.amount.toFixed(2))}" aria-label="Payment ${i + 1} amount">
+      </label>`).join('');
+    list.querySelectorAll('.inst-amt').forEach(attachMoneyInput);
+  }
+  list.hidden = false;
+  const amounts = rowAmounts();
+  const sum = amounts.reduce((s, a) => s + (a > 0 ? a : 0), 0);
+  const edited = Math.round(sum * 100) !== Math.round(total * 100);
+  const lastDue = list.lastElementChild.dataset.due;
   preview.hidden = false;
-  preview.textContent = `${count} payments of ${fmtMoney(last.amount)}, ${FREQ[f.freq.value]}. Last payment on ${fmtDate(last.due, { month: 'short', day: 'numeric', year: 'numeric' })}.`;
+  preview.textContent = `${count} payments, ${FREQ[f.freq.value]}, total ${fmtMoney(sum)}${edited ? ' (edited)' : ''}. Last payment on ${fmtDate(lastDue, { month: 'short', day: 'numeric', year: 'numeric' })}. You can change any payment below.`;
 }
 
 /** Show or hide a field's red outline and its message underneath (read out by screen readers). */
@@ -138,23 +186,47 @@ function onSubmit(e) {
   const f = form.elements;
   const title = f.billTitle.value.trim();
   const total = Math.round(parseMoney(f.amount.value) * 100) / 100;
-  const checks = [[f.billTitle, !title], [f.amount, !(total > 0)], [f.due, !f.due.value]];
+  const other = f.method.value === 'other';
+  const methodLabel = f.methodLabel.value.trim();
+  const checks = [[f.billTitle, !title], [f.amount, !(total > 0)], [f.due, !f.due.value], [f.methodLabel, other && !methodLabel]];
   checks.forEach(([input, bad]) => setError(input, bad));
   const firstBad = checks.find(([, bad]) => bad);
   if (firstBad) {
     firstBad[0].focus();
     return;
   }
+
   const inst = f.isInstallment.checked;
-  const count = inst ? clamp(parseInt(f.count.value, 10) || MIN_PAYMENTS, MIN_PAYMENTS, MAX_PAYMENTS) : 1;
-  const freq = inst ? f.freq.value : 'monthly';
+  let installments;
+  if (inst) {
+    // Use the (possibly edited) amount of each row
+    const rows = [...form.querySelectorAll('.inst-row')];
+    const amounts = rowAmounts();
+    const bad = rows.filter((r, i) => !(amounts[i] > 0));
+    bad.forEach(r => r.querySelector('.inst-amt').classList.add('is-invalid'));
+    $('#instError').hidden = !bad.length;
+    if (bad.length) {
+      bad[0].querySelector('.inst-amt').focus();
+      return;
+    }
+    installments = rows.map((r, i) => ({ due: r.dataset.due, amount: amounts[i], paid: false, paidAt: null, receipt: null }));
+  } else {
+    installments = buildSchedule(total, f.due.value, 1, 'monthly');
+  }
+
   const bill = {
-    id: uid(), title, total, freq,
+    id: uid(), title,
+    total: Math.round(installments.reduce((s, i) => s + i.amount, 0) * 100) / 100,
+    freq: inst ? f.freq.value : 'monthly',
     method: f.method.value,
     methodImg: methodUpload.value,
     createdAt: Date.now(),
-    installments: buildSchedule(total, f.due.value, count, freq),
+    installments,
   };
+  const tag = f.tag.value.trim();
+  if (tag) bill.tag = tag;
+  if (other) bill.methodLabel = methodLabel;
+
   state.bills.push(bill);
   if (!save()) { state.bills.pop(); return; }
   dialog.close();

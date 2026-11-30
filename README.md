@@ -7,7 +7,10 @@ A simple bill and installment tracker (originally named PayBills, which is still
 - **Built for Android and iPhone**: asks the device to keep data permanently, refreshes to the newest version when you return after 30+ minutes, explains iPhone's separate Safari / home-screen storage, and avoids iPhone's zoom-on-tap.
 - **Add app to home screen**: installs BillCheck as an app (Chrome, Edge and Android install directly; Safari shows the Share → Add to Home Screen steps). Works offline once installed.
 - **Demo Mode / Empty State toggle**: Demo Mode shows sample bills; Empty State starts with no bills. Each mode saves its own bills separately.
-- **+ button**: add a bill with a title, amount, due date and payment method
+- **+ button**: add a bill with a title, tag, amount, due date and payment method (choose "Others" to type your own, like Coins.ph)
+- **Editable installments**: after splitting, change any payment's amount; the total follows
+- **Filter**: show only one tag and/or payment method in All Bills, Next Bill, Ongoing Bills and Done Bills
+- **Paid date and time**: set when you mark a payment paid (defaults to now); early payments are labeled "early"
 - **Payment method image**: upload a QR code, card photo or account screenshot
 - **Installments**: split a total into 2–48 payments (monthly, every 2 weeks or weekly). The bill's card is divided into one box per payment.
 - **Confirm paid**: tap a box, confirm, and optionally attach a receipt. You can undo it.

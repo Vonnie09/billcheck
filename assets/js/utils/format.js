@@ -24,4 +24,15 @@ const span = days => days <= 60 ? plural(days, 'day')
 /** "2 days late", "Due today", "In 5 days", "In 3 months", "1 year late" */
 export const statusText = d => d < 0 ? `${span(-d)} late` : d === 0 ? 'Due today' : d === 1 ? 'Due tomorrow' : `In ${span(d)}`;
 export const pillClass = d => d < 0 ? 'is-overdue' : d <= 3 ? 'is-soon' : '';
-export const methodName = m => METHODS[m] || 'Other';
+/** A bill's payment method as plain text: the typed name for "Others" (e.g. "Coins.ph"). */
+export const methodText = b => (b.method === 'other' && b.methodLabel) || METHODS[b.method] || 'Other';
+/** Same, made safe to put into HTML (the typed name comes from the user). */
+export const methodName = b => esc(methodText(b));
+
+/** "3:26 PM" from "15:26" */
+export const fmtTime = hhmm => {
+  const [h, m] = hhmm.split(':').map(Number);
+  return new Date(2000, 0, 1, h, m).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+};
+/** "Paid Dec 1, 3:26 PM" (time only if it was recorded) */
+export const fmtPaid = ins => `${fmtDate(ins.paidAt)}${ins.paidTime ? `, ${fmtTime(ins.paidTime)}` : ''}`;

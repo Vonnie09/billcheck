@@ -37,6 +37,7 @@ export const METHODS = {
   card: 'Card',
   cash: 'Cash',
   autodebit: 'Auto-debit',
+  other: 'Others', // shows a text box for the method's name (saved as bill.methodLabel)
 };
 
 // Installment frequencies

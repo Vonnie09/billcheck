@@ -99,6 +99,16 @@
   border-radius: 999px; padding: 0 7px;
 }
 
+/* Filter bar under the tabs (components/filterBar.js) */
+.filter-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: -4px 0 16px; }
+.filter-field { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.filter-field select {
+  height: 34px; padding: 0 30px 0 10px;
+  border: 1px solid var(--border); border-radius: 999px;
+  background: var(--surface); color: var(--text); font-size: 14px;
+}
+.filter-bar.is-active select { border-color: var(--accent); }
+
 /* Card grid: 2 columns on desktop, 1 on phones; cards in a row share the same height */
 .grid {
   display: grid;
