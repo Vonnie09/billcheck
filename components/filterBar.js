@@ -3,7 +3,7 @@
 import { METHODS } from '../config/settings.js';
 import { $ } from '../assets/js/utils/dom.js';
 import { esc } from '../assets/js/utils/format.js';
-import { state, isFiltering } from '../assets/js/state.js';
+import { state, isFiltering, allTags } from '../assets/js/state.js';
 
 export function mountFilterBar(target, onChange) {
   target.innerHTML = `
@@ -25,7 +25,7 @@ const options = (list, all, selected) =>
 
 /** Refresh the choices from the current bills; hidden on Trash or when there are no bills. */
 export function renderFilterBar(target, tab) {
-  const tags = [...new Set(state.bills.map(b => b.tag).filter(Boolean))].sort();
+  const tags = allTags();
   const methods = Object.keys(METHODS).filter(m => state.bills.some(b => b.method === m));
   // A filter whose tag/method no longer exists (e.g. its last bill was deleted) is dropped
   if (state.filter.tag && !tags.includes(state.filter.tag)) state.filter.tag = '';

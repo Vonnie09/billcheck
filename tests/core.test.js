@@ -3,7 +3,7 @@
    (Node's built-in test runner — nothing to install.) */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildSchedule } from '../assets/js/utils/schedule.js';
+import { buildSchedule, flatInterest } from '../assets/js/utils/schedule.js';
 import { formatMoneyInput, parseMoney } from '../assets/js/utils/moneyInput.js';
 import { statusText } from '../assets/js/utils/format.js';
 import { cleanBill, cleanBills } from '../assets/js/utils/cleanBill.js';
@@ -79,9 +79,10 @@ test('damaged bills are skipped instead of crashing the app', () => {
 });
 
 test('tag, typed payment method and paid time are kept; bad ones are dropped', () => {
-  const kept = cleanBill({ ...good, tag: ' Utilities ', method: 'other', methodLabel: 'Coins.ph',
+  const kept = cleanBill({ ...good, tag: ' Utilities ', tag2: 'Credit card', method: 'other', methodLabel: 'Coins.ph',
     installments: [{ due: '2026-12-01', amount: 100, paid: true, paidAt: '2026-11-28', paidTime: '20:15' }] });
   assert.equal(kept.tag, 'Utilities');
+  assert.equal(kept.tag2, 'Credit card');
   assert.equal(kept.methodLabel, 'Coins.ph');
   assert.equal(kept.installments[0].paidTime, '20:15');
   assert.equal(kept.installments[0].paidAt, '2026-11-28'); // paid 3 days before it was due
@@ -89,6 +90,16 @@ test('tag, typed payment method and paid time are kept; bad ones are dropped', (
     installments: [{ due: '2026-12-01', amount: 100, paid: true, paidAt: '2026-12-01', paidTime: '25:99' }] });
   assert.equal(dropped.methodLabel, undefined);
   assert.equal(dropped.installments[0].paidTime, undefined);
+});
+
+test('flat interest matches a lender: ₱6,600 at 4.45% a month for 6 months', () => {
+  assert.equal(flatInterest(6600, 4.45, 6, 'monthly'), 1762.2);
+  assert.equal(flatInterest(6600, 0, 6, 'monthly'), 0);
+  assert.equal(flatInterest(1000, 2, 26, 'biweekly'), 240); // 26 payments every 2 weeks = 12 months
+  const loan = cleanBill({ ...good, rate: 4.45, interest: 1762.13 });
+  assert.deepEqual([loan.rate, loan.interest], [4.45, 1762.13]);
+  const bad = cleanBill({ ...good, rate: 'lots', interest: 5 });
+  assert.equal(bad.rate, undefined);
 });
 
 test('odd values are repaired', () => {

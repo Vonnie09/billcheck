@@ -35,7 +35,10 @@ export function seed() {
     make('Streaming plan', 549, addDays(t, 9), 1, 'monthly', 'other', 'Subscriptions'),
     make('Phone (12 months)', 30000, addDays(addMonths(t, -4), 12), 12, 'monthly', 'bank', 'Gadgets', 4, true),
     make('Internet', 1699, addDays(t, -6), 1, 'monthly', 'autodebit', 'Utilities', 1),
+    make('Cash loan', 6600 + 1762.2, addDays(addMonths(t, -1), 2), 6, 'monthly', 'ewallet', 'Loans', 1),
   ];
+  bills[2].tag2 = 'Credit card';                                       // a second tag (Tag B)
+  Object.assign(bills[7], { rate: 4.45, interest: 1762.2, tag2: 'Personal' }); // ₱6,600 at 4.45% a month, 6 months
   bills[4].methodLabel = 'GoTyme';                                      // an "Others" payment method
   Object.assign(bills[6].installments[0], { paidAt: toISO(addDays(t, -9)), paidTime: '20:15' }); // paid 3 days early
   return bills;

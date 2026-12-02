@@ -1,5 +1,6 @@
 /* One bill card, with a box for each installment */
 import { FREQ } from '../config/settings.js';
+import { billTags } from '../assets/js/state.js';
 import { daysUntil, daysBetween } from '../assets/js/utils/dates.js';
 import { esc, fmtMoney, fmtDate, fmtLong, fmtPaid, statusText, pillClass, methodName } from '../assets/js/utils/format.js';
 
@@ -58,7 +59,8 @@ export function billCardHTML(b) {
         <button class="icon-btn" type="button" data-action="delete" data-bill="${esc(b.id)}" aria-label="Move ${esc(b.title)} to trash" title="Move to trash">${TRASH_ICON}</button>
       </div>
       <p class="bill-plan">${plan}</p>
-      <div class="bill-meta"><span>${methodName(b)}</span>${thumb}${b.tag ? `<span class="tag-chip">${esc(b.tag)}</span>` : ''}</div>
+      ${b.rate ? `<p class="bill-plan">Total interest ${fmtMoney(b.interest)} · ${b.rate}% a month</p>` : ''}
+      <div class="bill-meta"><span>${methodName(b)}</span>${thumb}${billTags(b).length ? `<span class="tag-chips">${billTags(b).map(t => `<span class="tag-chip">${esc(t)}</span>`).join('')}</span>` : ''}</div>
       <div class="parts" style="--cols:${cols};--cols-narrow:${colsNarrow}">
         ${b.installments.map((ins, i) => installmentHTML(b, ins, i, n, nextIdx)).join('')}
       </div>

@@ -66,10 +66,14 @@ export const findTrashed = id => state.trash.find(b => b.id === id);
 export const isDone = b => b.installments.every(i => i.paid);
 export const nextDue = b => (b.installments.find(i => !i.paid) || {}).due || '9999-12-31';
 
-/** Bills that match the filter bar (tag and payment method; empty = any). */
+/** A bill's tags (Tag A and Tag B), and every tag in use, A–Z. */
+export const billTags = b => [b.tag, b.tag2].filter(Boolean);
+export const allTags = () => [...new Set(state.bills.flatMap(billTags))].sort();
+
+/** Bills that match the filter bar (either tag, and payment method; empty = any). */
 export const isFiltering = () => !!(state.filter.tag || state.filter.method);
 export const shownBills = () => state.bills.filter(b =>
-  (!state.filter.tag || b.tag === state.filter.tag) && (!state.filter.method || b.method === state.filter.method));
+  (!state.filter.tag || billTags(b).includes(state.filter.tag)) && (!state.filter.method || b.method === state.filter.method));
 
 /** Every unpaid payment across the given bills (all bills by default), soonest first. */
 export const unpaidQueue = (bills = state.bills) => bills

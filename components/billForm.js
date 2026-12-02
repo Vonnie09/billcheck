@@ -3,9 +3,9 @@ import { METHODS, FREQ, MIN_PAYMENTS, MAX_PAYMENTS, CURRENCY } from '../config/s
 import { $, closeOnBackdrop } from '../assets/js/utils/dom.js';
 import { toISO, today, addDays } from '../assets/js/utils/dates.js';
 import { clamp, uid, esc, fmtMoney, fmtDate } from '../assets/js/utils/format.js';
-import { buildSchedule } from '../assets/js/utils/schedule.js';
+import { buildSchedule, flatInterest } from '../assets/js/utils/schedule.js';
 import { attachMoneyInput, parseMoney, formatMoneyInput } from '../assets/js/utils/moneyInput.js';
-import { state, save } from '../assets/js/state.js';
+import { state, save, allTags } from '../assets/js/state.js';
 import { setTab } from '../assets/js/render.js';
 import { uploadFieldHTML, makeUpload } from './uploadField.js';
 import { toast } from './toast.js';
@@ -32,9 +32,15 @@ export function mountBillForm() {
           <p class="field-error" id="billTitleError" hidden>Enter a name for this bill.</p>
         </div>
 
-        <div class="field">
-          <label for="tag">Tag <span class="optional">(optional)</span></label>
-          <input id="tag" name="tag" type="text" maxlength="30" list="tagList" placeholder="Utilities, Gadgets, Housing…" autocomplete="off">
+        <div class="field-row">
+          <div class="field">
+            <label for="tag">Tag A <span class="optional">(optional)</span></label>
+            <input id="tag" name="tag" type="text" maxlength="30" list="tagList" placeholder="Utilities…" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="tag2">Tag B <span class="optional">(optional)</span></label>
+            <input id="tag2" name="tag2" type="text" maxlength="30" list="tagList" placeholder="Credit card…" autocomplete="off">
+          </div>
           <datalist id="tagList"></datalist>
         </div>
 
@@ -69,6 +75,17 @@ export function mountBillForm() {
                 <option value="biweekly">2 weeks</option>
                 <option value="weekly">Week</option>
               </select>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="rate">Monthly interest rate (%) <span class="optional">(optional)</span></label>
+              <input id="rate" name="rate" type="text" inputmode="decimal" autocomplete="off" placeholder="4.45" aria-describedby="rateError">
+              <p class="field-error" id="rateError" hidden>Enter a rate from 0 to 100.</p>
+            </div>
+            <div class="field">
+              <span class="label">Total interest amount</span>
+              <output class="interest-out" id="interestOut" for="rate amount count">—</output>
             </div>
           </div>
           <p class="hint" id="instPreview" hidden></p>
@@ -119,16 +136,22 @@ export function mountBillForm() {
 
 export function openBillForm() {
   form.reset();
-  [form.elements.billTitle, form.elements.amount, form.elements.due, form.elements.methodLabel].forEach(x => setError(x, false));
+  [form.elements.billTitle, form.elements.amount, form.elements.due, form.elements.methodLabel, form.elements.rate].forEach(x => setError(x, false));
   form.elements.due.value = toISO(addDays(today(), 7));
   methodUpload.set(null);
   // Suggest the tags already used
-  const tags = [...new Set(state.bills.map(b => b.tag).filter(Boolean))].sort();
-  $('#tagList').innerHTML = tags.map(t => `<option value="${esc(t)}">`).join('');
+  $('#tagList').innerHTML = allTags().map(t => `<option value="${esc(t)}">`).join('');
   planKey = '';
   updatePreview();
   dialog.showModal();
   setTimeout(() => form.elements.billTitle.focus(), 50);
+}
+
+/** The monthly interest rate typed (0 when empty; NaN when not a number from 0 to 100). */
+function rateValue() {
+  const text = form.elements.rate.value.trim();
+  const rate = text === '' ? 0 : Number(text);
+  return rate >= 0 && rate <= 100 ? rate : NaN;
 }
 
 /** The installment rows' amounts (NaN where a box is empty or invalid). */
@@ -147,15 +170,18 @@ function updatePreview() {
   if (!inst || !f.due.value || !(total > 0)) {
     preview.hidden = list.hidden = true;
     list.innerHTML = '';
+    $('#interestOut').textContent = '—';
     planKey = '';
     return;
   }
   const count = clamp(parseInt(f.count.value, 10) || MIN_PAYMENTS, MIN_PAYMENTS, MAX_PAYMENTS);
-  const key = [total, f.due.value, count, f.freq.value].join('|');
+  const rate = rateValue() || 0;
+  const interest = flatInterest(total, rate, count, f.freq.value);
+  const key = [total, f.due.value, count, f.freq.value, rate].join('|');
   if (key !== planKey) {
     // Rebuild the editable rows (only when the plan itself changes, so edits survive other typing)
     planKey = key;
-    list.innerHTML = buildSchedule(total, f.due.value, count, f.freq.value).map((p, i) => `
+    list.innerHTML = buildSchedule(total + interest, f.due.value, count, f.freq.value).map((p, i) => `
       <label class="inst-row" data-due="${p.due}">
         <span class="inst-n">${i + 1}/${count}</span>
         <span class="inst-date">${fmtDate(p.due, { month: 'short', day: 'numeric', year: 'numeric' })}</span>
@@ -166,10 +192,13 @@ function updatePreview() {
   list.hidden = false;
   const amounts = rowAmounts();
   const sum = amounts.reduce((s, a) => s + (a > 0 ? a : 0), 0);
-  const edited = Math.round(sum * 100) !== Math.round(total * 100);
+  const edited = Math.round(sum * 100) !== Math.round((total + interest) * 100);
+  // With a rate, the interest is what the payments add up to above the amount borrowed (so edited rows match the lender's exact figure)
+  const paidInterest = Math.max(0, sum - total);
+  $('#interestOut').textContent = rate ? fmtMoney(paidInterest) : '—';
   const lastDue = list.lastElementChild.dataset.due;
   preview.hidden = false;
-  preview.textContent = `${count} payments, ${FREQ[f.freq.value]}, total ${fmtMoney(sum)}${edited ? ' (edited)' : ''}. Last payment on ${fmtDate(lastDue, { month: 'short', day: 'numeric', year: 'numeric' })}. You can change any payment below.`;
+  preview.textContent = `${count} payments, ${FREQ[f.freq.value]}, total ${fmtMoney(sum)}${rate ? ` (${fmtMoney(total)} + ${fmtMoney(paidInterest)} interest)` : ''}${edited ? ' (edited)' : ''}. Last payment on ${fmtDate(lastDue, { month: 'short', day: 'numeric', year: 'numeric' })}. You can change any payment below.`;
 }
 
 /** Show or hide a field's red outline and its message underneath (read out by screen readers). */
@@ -188,7 +217,9 @@ function onSubmit(e) {
   const total = Math.round(parseMoney(f.amount.value) * 100) / 100;
   const other = f.method.value === 'other';
   const methodLabel = f.methodLabel.value.trim();
-  const checks = [[f.billTitle, !title], [f.amount, !(total > 0)], [f.due, !f.due.value], [f.methodLabel, other && !methodLabel]];
+  const inst = f.isInstallment.checked;
+  const rate = inst ? rateValue() : 0;
+  const checks = [[f.billTitle, !title], [f.amount, !(total > 0)], [f.due, !f.due.value], [f.methodLabel, other && !methodLabel], [f.rate, Number.isNaN(rate)]];
   checks.forEach(([input, bad]) => setError(input, bad));
   const firstBad = checks.find(([, bad]) => bad);
   if (firstBad) {
@@ -196,7 +227,6 @@ function onSubmit(e) {
     return;
   }
 
-  const inst = f.isInstallment.checked;
   let installments;
   if (inst) {
     // Use the (possibly edited) amount of each row
@@ -224,8 +254,11 @@ function onSubmit(e) {
     installments,
   };
   const tag = f.tag.value.trim();
+  const tag2 = f.tag2.value.trim();
   if (tag) bill.tag = tag;
+  if (tag2 && tag2 !== tag) bill.tag2 = tag2;
   if (other) bill.methodLabel = methodLabel;
+  if (rate > 0) Object.assign(bill, { rate, interest: Math.max(0, Math.round((bill.total - total) * 100) / 100) });
 
   state.bills.push(bill);
   if (!save()) { state.bills.pop(); return; }

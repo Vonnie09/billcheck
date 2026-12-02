@@ -10,7 +10,7 @@ const SAFE_ID = /^[\w-]{1,64}$/;
 const SAFE_IMAGE = /^data:image\/[a-z0-9.+-]+(;[a-z0-9=.-]+)*,[A-Za-z0-9+/=%._~*()!'-]*$/i;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const MAX_TITLE = 120;
-const MAX_LABEL = 30; // tag and the typed "Others" payment method
+const MAX_LABEL = 30; // tags and the typed "Others" payment method
 const shortText = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const MAX_INSTALLMENTS = 120;
 
@@ -49,6 +49,11 @@ export function cleanBill(raw) {
   if (Number.isFinite(raw.deletedAt)) bill.deletedAt = raw.deletedAt;
   const tag = shortText(raw.tag, MAX_LABEL);
   if (tag) bill.tag = tag;
+  const tag2 = shortText(raw.tag2, MAX_LABEL);
+  if (tag2) bill.tag2 = tag2;
+  const rate = Number(raw.rate); // monthly interest rate (%) and the interest it adds, for loans
+  const interest = money(raw.interest);
+  if (rate > 0 && rate <= 100 && interest !== null) Object.assign(bill, { rate, interest });
   const methodLabel = shortText(raw.methodLabel, MAX_LABEL);
   if (bill.method === 'other' && methodLabel) bill.methodLabel = methodLabel;
   return bill;
