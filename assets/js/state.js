@@ -5,7 +5,7 @@ import { seed } from '../../config/demoData.js';
 import { toast } from '../../components/toast.js';
 import { cleanBills } from './utils/cleanBill.js';
 
-export const state = { bills: [], trash: [], mode: 'demo', filter: { tag: '', method: '' } };
+export const state = { bills: [], trash: [], mode: 'demo', filter: { tag: '', tag2: '', method: '' } };
 
 const dataKey = mode => mode === 'empty' ? STORAGE_KEYS.emptyData : STORAGE_KEYS.data;
 
@@ -70,10 +70,9 @@ export const nextDue = b => (b.installments.find(i => !i.paid) || {}).due || '99
 export const billTags = b => [b.tag, b.tag2].filter(Boolean);
 export const allTags = () => [...new Set(state.bills.flatMap(billTags))].sort();
 
-/** Bills that match the filter bar (either tag, and payment method; empty = any). */
-export const isFiltering = () => !!(state.filter.tag || state.filter.method);
-export const shownBills = () => state.bills.filter(b =>
-  (!state.filter.tag || billTags(b).includes(state.filter.tag)) && (!state.filter.method || b.method === state.filter.method));
+/** Bills that match the filter bar: Tag A, Tag B and payment method (empty = any). */
+export const isFiltering = () => Object.values(state.filter).some(Boolean);
+export const shownBills = () => state.bills.filter(b => Object.entries(state.filter).every(([k, v]) => !v || b[k] === v));
 
 /** Every unpaid payment across the given bills (all bills by default), soonest first. */
 export const unpaidQueue = (bills = state.bills) => bills

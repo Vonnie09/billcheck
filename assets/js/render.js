@@ -10,6 +10,7 @@ import { renderNextPayment } from '../../components/nextPayment.js';
 import { renderSummary } from '../../components/summary.js';
 import { renderFilterBar } from '../../components/filterBar.js';
 import { refreshOverdueDialog } from '../../components/overdueDialog.js';
+import { refreshBillDetails } from '../../components/billDetails.js';
 import { renderAllBills } from '../../pages/allBills.js';
 import { renderNextBill } from '../../pages/nextBill.js';
 import { renderOngoingBills } from '../../pages/ongoingBills.js';
@@ -36,6 +37,7 @@ export function render() {
   $('#countTrash').hidden = !trashCount;
 
   refreshOverdueDialog(queue);
+  refreshBillDetails();
   renderFooter(backupStatus());
 }
 

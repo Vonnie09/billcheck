@@ -12,7 +12,7 @@ function paymentCardHTML({ bill, ins, idx }, i) {
     <div class="card next${i === 0 ? ' is-first' : ''}">
       <div class="next-main">
         <p class="next-label">${i === 0 ? 'Next payment' : 'Up next'}</p>
-        <h2 class="next-title">${esc(bill.title)}${n > 1 ? ` <span class="next-label">· ${idx + 1} of ${n}</span>` : ''}</h2>
+        <h2 class="next-title"><button class="card-open" type="button" data-action="details" data-bill="${esc(bill.id)}" aria-label="${esc(bill.title)}: view details">${esc(bill.title)}</button>${n > 1 ? ` <span class="next-label">· ${idx + 1} of ${n}</span>` : ''}</h2>
         <p class="next-amount">${fmtMoney(ins.amount)}</p>
         <p class="next-meta">via ${methodName(bill)}</p>
       </div>

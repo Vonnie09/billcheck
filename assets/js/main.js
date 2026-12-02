@@ -20,6 +20,7 @@ import { mountConfirmDialog } from '../../components/confirmDialog.js';
 import { mountOverdueDialog, openOverdueDialog } from '../../components/overdueDialog.js';
 import { mountImageViewer, viewImage } from '../../components/imageViewer.js';
 import { mountCreditDialog, openCreditDialog } from '../../components/creditDialog.js';
+import { mountBillDetails, openBillDetails } from '../../components/billDetails.js';
 import { toast } from '../../components/toast.js';
 
 /* 1. Build the page pieces */
@@ -31,6 +32,7 @@ mountConfirmDialog();
 mountOverdueDialog();
 mountImageViewer();
 mountCreditDialog();
+mountBillDetails();
 initTheme();
 initInstall();
 initBackup();
@@ -73,6 +75,7 @@ const handlers = {
   'view-overdue': () => openOverdueDialog(),
   'pay': (el, bill) => askPay(bill, Number(el.dataset.idx)),
   'unpay': (el, bill) => askUnpay(bill, Number(el.dataset.idx)),
+  'details': (el, bill) => openBillDetails(bill),
   'delete': (el, bill) => moveToTrash(bill),
   'view-method': (el, bill) => viewImage(bill.methodImg, `${bill.title} · ${methodText(bill)}`),
   'view-receipt': (el, bill) => viewImage(bill.installments[Number(el.dataset.idx)].receipt, `${bill.title} · receipt`),

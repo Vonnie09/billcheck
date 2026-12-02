@@ -35,11 +35,11 @@ export function mountBillForm() {
         <div class="field-row">
           <div class="field">
             <label for="tag">Tag A <span class="optional">(optional)</span></label>
-            <input id="tag" name="tag" type="text" maxlength="30" list="tagList" placeholder="Utilities…" autocomplete="off">
+            <input id="tag" name="tag" type="text" maxlength="30" list="tagList" placeholder="Name" autocomplete="off">
           </div>
           <div class="field">
             <label for="tag2">Tag B <span class="optional">(optional)</span></label>
-            <input id="tag2" name="tag2" type="text" maxlength="30" list="tagList" placeholder="Credit card…" autocomplete="off">
+            <input id="tag2" name="tag2" type="text" maxlength="30" list="tagList" placeholder="Type" autocomplete="off">
           </div>
           <datalist id="tagList"></datalist>
         </div>

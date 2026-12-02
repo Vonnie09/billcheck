@@ -53,7 +53,7 @@ export function billCardHTML(b) {
     <article class="card bill${done ? ' is-done' : ''}" data-card="${esc(b.id)}">
       <div class="bill-head">
         <div>
-          <h3 class="bill-title">${esc(b.title)}</h3>
+          <h3 class="bill-title"><button class="card-open" type="button" data-action="details" data-bill="${esc(b.id)}" aria-label="${esc(b.title)}: view details">${esc(b.title)}</button></h3>
           <p class="bill-amount">${fmtMoney(b.total)}</p>
         </div>
         <button class="icon-btn" type="button" data-action="delete" data-bill="${esc(b.id)}" aria-label="Move ${esc(b.title)} to trash" title="Move to trash">${TRASH_ICON}</button>
